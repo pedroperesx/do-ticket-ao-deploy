@@ -768,7 +768,7 @@ requisições (RNF-7, publicação).
 **Pronto quando:** 5 casos verdes; `yarn verify` verde. A construção da imagem **não** é executada
 localmente (sem Docker); fica validada no primeiro run do `publish.yml` após o merge do dev.
 
-### - [ ] 18. `.env.example` e `README.md`
+### - [x] 18. `.env.example` e `README.md`
 
 **Objetivo:** documentar variáveis, comandos, arquitetura, segurança e implantação.
 
