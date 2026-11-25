@@ -77,6 +77,6 @@ describe('changePasswordAction', () => {
     await expect(requireUser()).resolves.toMatchObject({ id: user.id })
     await changePasswordAction({}, validForm())
     const error = await captureError(() => requireUser())
-    expect((error as RedirectError).url).toBe('/login')
+    expect((error as RedirectError).url).toBe('/sessao-encerrada')
   })
 })

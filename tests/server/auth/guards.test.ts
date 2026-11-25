@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { requireAdmin, requireUser } from '@/server/auth/guards'
+import { decideProxyRedirect } from '@/server/auth/proxy-decision'
 import { users } from '@/server/db/schema'
 import {
   captureError,
@@ -27,7 +28,7 @@ describe('guardas de autorização', () => {
     await testDb.close()
   })
 
-  it('requireUser redireciona para /login quando o usuário foi desativado depois do login', async () => {
+  it('requireUser redireciona para /sessao-encerrada quando o usuário foi desativado depois do login', async () => {
     const user = await insertUser(testDb.db)
     signInAs(user)
     await expect(requireUser()).resolves.toMatchObject({ id: user.id })
@@ -35,7 +36,7 @@ describe('guardas de autorização', () => {
     await testDb.db.update(users).set({ active: false }).where(eq(users.id, user.id))
     const error = await captureError(() => requireUser())
     expect(error).toBeInstanceOf(RedirectError)
-    expect((error as RedirectError).url).toBe('/login')
+    expect((error as RedirectError).url).toBe('/sessao-encerrada')
   })
 
   it('requireUser redireciona para /trocar-senha com troca pendente', async () => {
@@ -77,5 +78,19 @@ describe('guardas de autorização', () => {
     // /painel chama requireUser() e /admin/usuarios chama requireAdmin().
     expect(((await captureError(() => requireUser())) as RedirectError).url).toBe('/trocar-senha')
     expect(((await captureError(() => requireAdmin())) as RedirectError).url).toBe('/trocar-senha')
+  })
+
+  it('sessão revogada (desativação ou session_version) não entra em laço de redirecionamento com o proxy', async () => {
+    const deactivated = await insertUser(testDb.db)
+    const stale = await insertUser(testDb.db)
+    await testDb.db.update(users).set({ active: false }).where(eq(users.id, deactivated.id))
+    await testDb.db.update(users).set({ sessionVersion: 2 }).where(eq(users.id, stale.id))
+
+    for (const user of [deactivated, stale]) {
+      signInAs(user) // o JWT continua válido no cookie: o proxy ainda vê sessão
+      const error = (await captureError(() => requireUser())) as RedirectError
+      const target = new URL(error.url, 'http://localhost').pathname
+      expect(decideProxyRedirect({ pathname: target, hasSession: true })).toBeNull()
+    }
   })
 })

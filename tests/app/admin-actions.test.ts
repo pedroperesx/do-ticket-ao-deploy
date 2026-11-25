@@ -93,7 +93,7 @@ describe('ações da administração', () => {
     signInAs(admin)
     expect(await deactivateUserAction({}, form({ targetId: member.id }))).toEqual({ ok: true })
     signInAs(member)
-    expect(((await captureError(() => requireUser())) as RedirectError).url).toBe('/login')
+    expect(((await captureError(() => requireUser())) as RedirectError).url).toBe('/sessao-encerrada')
   })
 
   it('admin tentando se desativar recebe a mensagem de erro', async () => {
