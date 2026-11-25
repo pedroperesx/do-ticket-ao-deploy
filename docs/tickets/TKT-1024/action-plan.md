@@ -605,7 +605,7 @@ do RNF-9.
 **Pronto quando:** 7 casos verdes; `yarn verify` verde e a saída do build lista `ƒ Proxy`
 (ou `Middleware`) e `/api/health`.
 
-### - [ ] 13. Componentes de interface e tela de login
+### - [x] 13. Componentes de interface e tela de login
 
 **Objetivo:** criar a base visual no estilo shadcn/ui e a tela `/login` com mensagens do RF-2/RF-3.
 
