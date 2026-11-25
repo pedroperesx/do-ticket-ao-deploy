@@ -1,149 +1,134 @@
-# Controle de acesso (TKT-1024)
+# do-ticket-ao-deploy
 
-Sistema interno com login por e-mail e senha, perfis `admin` e `member`, cadastro e desativação de
-usuários pela administração, troca de senha obrigatória no primeiro acesso, bloqueio temporário
-após tentativas erradas e sessão com expiração. Cada merge na `main` publica uma imagem de
-contêiner no GitHub Container Registry.
+**Do chamado aberto ao código pronto para publicar em 45 minutos**, com cinco agentes de IA, cada
+um responsável por uma etapa do processo de desenvolvimento. No fim, quem decide é uma pessoa.
 
-Este repositório também contém o pipeline de agentes que produziu o código (`.claude/`, `docs/`,
-`scripts/stage.sh`); veja `AGENTS.md`.
+Este repositório é uma demonstração prática de desenvolvimento assistido por IA. O ticket pedia um
+sistema real, e o sistema está aqui: login por e-mail e senha, perfis, administração de usuários,
+bloqueio por tentativas, expiração de sessão e publicação automatizada por GitHub Actions.
 
-## Stack
+## O cenário
 
-Next.js 16 (App Router) + React 19 + TypeScript estrito · Auth.js v5 (`next-auth@5.0.0-beta.32`)
-com provedor de credenciais e sessão JWT · Drizzle ORM com PostgreSQL (`postgres`) em produção e
-PGlite em desenvolvimento e testes · `@node-rs/argon2` · Tailwind CSS v4 com componentes no estilo
-shadcn/ui · Zod 4 · Vitest · Yarn 1 · Node 22.
+A Coordenação de Operações abriu o chamado
+[**TKT-1024 — Sistema com controle de acesso via login e senha**](docs/tickets/TKT-1024/ticket.md):
 
-## Arquitetura
+> Precisamos de um sistema interno em que só pessoas autorizadas consigam entrar, usando e-mail e
+> senha. Administradores cadastram e desativam usuários; usuários comuns veem só o painel. Senhas
+> não podem ficar legíveis, tentativas erradas devem bloquear o acesso por um tempo, a sessão expira
+> sozinha e a troca de senha é obrigatória no primeiro acesso. A publicação deve ser automatizada.
 
-```
-src/
-  app/                     rotas (App Router) e Server Actions finas
-  components/              botão "Sair" e componentes de interface (ui/)
-  lib/validation.ts        schemas Zod e política de senha
-  server/
-    security-config.ts     todos os limites de segurança (constantes nomeadas)
-    env.ts                 leitura e validação das variáveis de ambiente
-    clock.ts               relógio injetável
-    db/                    esquema, conexão (PostgreSQL ou PGlite) e migrações
-    auth/                  hash, autenticação com bloqueio, política de sessão, guardas, proxy
-    users/                 cadastro, listagem, desativação, troca de senha, seed do admin
-    startup.ts             inicialização: ambiente, migrações e seed opcional
-  auth.config.ts           Auth.js sem banco (usado pelo proxy)
-  auth.ts                  Auth.js completo com o provedor de credenciais
-  proxy.ts                 redirecionamento otimista (antigo middleware)
-  instrumentation.ts       chama a inicialização antes de atender requisições
-drizzle/                   migrações SQL versionadas
+O texto acima é tudo o que os agentes receberam. Os números (quantas tentativas, quanto tempo,
+tamanho de senha, parâmetros do argon2id) foram decididos pelo agente de design e registrados como
+premissas.
+
+## O pipeline
+
+```mermaid
+flowchart LR
+  T[Ticket] --> D[1. Design da solução]
+  D --> P[2. Plano de ação]
+  P --> E[3. Execução]
+  E --> G[4. GMUD]
+  G --> R[5. Revisão de código]
+  R --> H{{6. Revisão final do dev}}
+  H -- aprova e faz merge --> W[GitHub Actions publica a imagem]
+  H -- pede ajuste --> E
 ```
 
-- **Camadas.** As Server Actions só fazem guarda → validação Zod → serviço →
-  `revalidatePath`/`redirect`. Os serviços recebem `db`, relógio e hasher por parâmetro e são
-  testados com PGlite em memória e relógio fixo.
-- **Auth.js dividido.** `auth.config.ts` não importa banco nem argon2 e é o único usado pelo
-  `proxy.ts`; `auth.ts` acrescenta o provedor de credenciais, cujo `authorize` delega a
-  `authenticate()`.
-- **Sessão.** JWT em cookie `httpOnly`, `SameSite=Lax`, `Secure` em produção. O token guarda só
-  `id`, `role`, `sessionVersion`, `mustChangePassword`, `loginAt` e `lastActivityAt`. O callback
-  `jwt` invalida o token após 30 minutos sem atividade ou 8 horas após o login; o cookie é
-  reemitido a cada requisição que passa pelo proxy (`updateAge: 0`).
-- **Guardas.** Toda página protegida e toda Server Action chama `requireUser()` ou
-  `requireAdmin()` como primeira instrução. Elas releem o usuário no banco a cada requisição e
-  recusam se ele não existe, está inativo ou se `session_version` diverge do token. Troca de senha
-  pendente leva a `/trocar-senha`; `member` em rota de administração recebe "Acesso negado"
-  (HTTP 403, via `forbidden()`).
-- **`session_version`.** Desativar o usuário ou trocar a senha incrementa a versão, o que derruba
-  todas as sessões abertas na requisição seguinte.
-- **Proxy otimista.** `src/proxy.ts` não consulta o banco: sem sessão em rota protegida vai para
-  `/login`; com sessão em `/login` vai para `/painel`.
+| # | Etapa | Agente | Artefato | Tempo |
+|---|---|---|---|---|
+| 1 | Design da solução | [`solution-design`](.claude/agents/solution-design.md) | [`description.md`](docs/tickets/TKT-1024/description.md): 14 requisitos funcionais, 10 não funcionais, decisões e premissas | **2 min 13 s** |
+| 2 | Plano de ação | [`action-plan`](.claude/agents/action-plan.md) | [`action-plan.md`](docs/tickets/TKT-1024/action-plan.md): 18 tarefas, versões conferidas no registro npm, rastreabilidade requisito → tarefa → teste | **6 min 00 s** |
+| 3 | Execução | [`executor`](.claude/agents/executor.md) | código, 20 commits (um por tarefa) e [`solution-summary.md`](docs/tickets/TKT-1024/solution-summary.md) com 15 desvios do plano registrados | **25 min 33 s** |
+| 4 | GMUD | [`gmud`](.claude/agents/gmud.md) | [`gmud.md`](docs/tickets/TKT-1024/gmud.md): baixo impacto, rollback em 10–15 min, 5 divergências entre o resumo e o código apontadas | **1 min 46 s** |
+| 5 | Revisão de código | [`code-reviewer`](.claude/agents/code-reviewer.md) | [`review.md`](docs/tickets/TKT-1024/review.md): 20 candidatos → 3 confirmados e corrigidos com teste, 6 plausíveis, 11 descartados | **6 min 48 s** |
+| | **Total** | | soma das etapas: 42 min 20 s · do início do design ao fim da revisão: **45 min 17 s** | |
+| 6 | **Revisão final e publicação** | **dev** | merge na `main` → workflow [`publish.yml`](.github/workflows/publish.yml) | — |
 
-## Rotas
+Os tempos foram medidos pelos próprios agentes, que chamam [`scripts/stage.sh`](scripts/stage.sh)
+como primeira e última ação. O relatório está em
+[`timing.md`](docs/tickets/TKT-1024/timing.md) e o registro bruto em
+[`timing.csv`](docs/tickets/TKT-1024/timing.csv).
 
-| Rota | Acesso |
-|---|---|
-| `/` | redireciona para `/painel` ou `/login` |
-| `/login` | pública |
-| `/painel` | qualquer usuário autenticado e ativo |
-| `/trocar-senha` | autenticado (inclusive com troca pendente) |
-| `/admin/usuarios` | só `admin` (lista, cadastro, desativação) |
-| `/api/auth/*` | Auth.js |
-| `/api/health` | pública; `200 {"status":"ok"}` |
+### Regras do pipeline
 
-## Comandos
+- **Modo autônomo:** nenhum agente pede confirmação. Onde o ticket é vago, o agente escolhe a
+  opção mais segura e registra a escolha em `Premissas`. Errar uma premissa custa pouco na
+  revisão do dev; uma etapa parada esperando resposta custa a agilidade inteira.
+- **Uma etapa por agente,** cada uma com entrada e saída definidas. Quem encontra erro no artefato
+  anterior corrige no seu e registra. A GMUD, por exemplo, apontou que a "publicação automática"
+  termina no registro de imagens, e não num ambiente rodando.
+- **O agente nunca publica.** `git push`, merge, tag, release e disparo de workflow são proibidos
+  no [`AGENTS.md`](AGENTS.md) e negados em [`.claude/settings.json`](.claude/settings.json). O
+  revisor de código termina o parecer com: *"A aprovação para publicação é do dev."*
 
-Todos com o Node do `nvm` (`source ~/.nvm/nvm.sh`):
+## O que a revisão de código encontrou
 
-| Comando | O que faz |
-|---|---|
-| `yarn install --frozen-lockfile` | instala as dependências fixadas |
-| `yarn dev` | servidor de desenvolvimento (PGlite em `.data/pglite`, migrações na inicialização) |
-| `yarn verify` | `lint` + `typecheck` + `test` + `build` (o mesmo que o CI roda) |
-| `yarn test` | Vitest com PGlite em memória |
-| `yarn db:generate` | gera migração em `drizzle/` a partir de `src/server/db/schema.ts` |
-| `yarn db:seed-admin` | cria o primeiro admin a partir de `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` |
+Com 118 testes verdes ao fim da execução, o revisor ainda achou:
 
-Primeiro acesso em desenvolvimento:
+- 🟠 **Bloqueio por tentativas contornável com requisições simultâneas.** 12 logins em paralelo
+  testavam 12 senhas contra um limite de 5. A execução tinha registrado isso como "limitação
+  aceita", mas na prática não havia limite. A correção reserva a tentativa num comando atômico
+  antes de verificar a senha.
+- 🟡 **Laço de redirecionamento com sessão revogada.** Um usuário desativado, ou que trocou a
+  senha em outro aparelho, ficava preso entre `/painel` e `/login`.
+- 🔵 **Permissão de publicar imagens no job errado.** O job que roda `yarn install` com scripts de
+  terceiros recebia `packages: write`.
+
+Cada achado foi reproduzido por um teste **antes** da correção (127 testes no fim). Os 11
+descartados incluem enumeração de e-mail, redirect aberto, CSRF e chamada direta das ações de
+admin, cada um com a justificativa no relatório.
+
+## Revisão final do dev (etapa 6)
+
+O que o revisor pediu atenção, e que só uma pessoa deve aprovar:
+
+1. A nova reserva atômica de tentativas em `src/server/auth/auth-service.ts`.
+2. A rota `GET /sessao-encerrada` e a mudança de destino das guardas.
+3. Os plausíveis não corrigidos, principalmente: a troca de senha não limita tentativas da senha
+   atual, e convém tornar `AUTH_URL` obrigatória em produção.
+4. A GMUD e o `solution-summary.md` ainda descrevem a concorrência do bloqueio como limitação
+   aceita. A correção veio depois deles, na revisão.
+5. O primeiro run do `publish.yml`: a imagem Docker não pôde ser construída aqui (máquina sem
+   Docker), e as actions estão fixadas por tag, não por SHA.
+
+Com o ok, o dev abre o pull request da branch `TKT-1024/sistema-controle-acesso-login-senha`. O
+[`ci.yml`](.github/workflows/ci.yml) roda a verificação no PR, e o merge na `main` dispara o
+[`publish.yml`](.github/workflows/publish.yml): verificação completa, seguida da imagem no GitHub
+Container Registry com as tags do SHA e `latest`. O job que publica é o único com permissão de
+escrita.
+
+## A aplicação
+
+Next.js 16 + React 19, Auth.js v5 (credenciais e JWT), Drizzle ORM com PostgreSQL em produção e
+PGlite em desenvolvimento e testes, argon2id, Tailwind v4 com componentes no estilo shadcn/ui,
+Zod e Vitest.
 
 ```bash
-cp .env.example .env.local   # preencha AUTH_SECRET e ADMIN_PASSWORD (12 a 128 caracteres)
-yarn db:seed-admin           # ou deixe a inicialização do servidor criar o admin
-yarn dev                     # http://localhost:3000
+nvm use && yarn install
+yarn verify                 # lint + typecheck + 127 testes + build
+ADMIN_EMAIL=admin@exemplo.com ADMIN_NAME=Admin ADMIN_PASSWORD='uma-senha-longa' yarn db:seed-admin
+yarn dev                    # http://localhost:3000 (PGlite local, sem Docker)
 ```
 
-## Variáveis de ambiente
+Arquitetura, rotas, variáveis de ambiente, regras de segurança e implantação em
+[`docs/aplicacao.md`](docs/aplicacao.md).
 
-Documentadas em `.env.example`.
+## Como rodar o pipeline em outro ticket
 
-| Variável | Uso |
-|---|---|
-| `DATABASE_URL` | PostgreSQL. Obrigatória em produção; vazia em desenvolvimento usa PGlite. |
-| `AUTH_SECRET` | segredo do cookie de sessão. Obrigatório em produção. |
-| `PGLITE_DATA_DIR` | diretório do PGlite em desenvolvimento (padrão `.data/pglite`). |
-| `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | primeiro administrador (seed idempotente). |
-| `AUTH_URL` | opcional; URL pública atrás de proxy reverso. |
+Crie `docs/tickets/<TICKET>/ticket.md` e, no Claude Code, peça para rodar os agentes em sequência:
+`solution-design` → `action-plan` → `executor` → `gmud` → `code-reviewer`. Depois, gere o tempo
+com `node scripts/timing-report.mjs <TICKET>`.
 
-Em produção, sem `DATABASE_URL` ou `AUTH_SECRET` a aplicação não sobe (erro que cita só o nome da
-variável).
+## Origem
 
-## Regras de segurança
+Os agentes partem de um fluxo que usei profissionalmente no VS Code (descrição de card, plano e
+execução, e GMUD), reescrito do zero para o Claude Code. Nesta versão a execução virou uma etapa
+separada, a revisão de código entrou como etapa nova e o modo é autônomo, com cronômetro. O mesmo
+processo aparece em [fluxo-engine](https://github.com/pedroperesx/fluxo-engine),
+[agente-voz-agencias](https://github.com/pedroperesx/agente-voz-agencias) e no
+[ai-dev-playbook](https://github.com/pedroperesx/ai-dev-playbook).
 
-Valores em `src/server/security-config.ts`:
+## Licença
 
-| Regra | Valor |
-|---|---|
-| Hash de senha | argon2id, 19456 KiB de memória, 2 iterações, paralelismo 1 |
-| Política de senha | 12 a 128 caracteres, sem regras de composição, diferente do e-mail |
-| Bloqueio | 5 falhas consecutivas por e-mail → 15 minutos, inclusive com a senha correta |
-| Inatividade | sessão expira após 30 minutos sem uso |
-| Limite absoluto | sessão expira 8 horas após o login |
-
-- Mensagem única "E-mail ou senha inválidos." para senha errada, e-mail inexistente e usuário
-  desativado; a verificação de hash roda contra um hash fictício quando o e-mail não existe.
-- O bloqueio vale também para e-mails inexistentes e não se prolonga com novas tentativas.
-- Nenhuma senha ou hash sai do banco para a interface: as consultas usam projeções sem
-  `password_hash`.
-- Cabeçalhos: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: strict-origin-when-cross-origin` e, em produção, `Strict-Transport-Security`.
-- O admin não desativa a si mesmo nem o último admin ativo. Não há exclusão física.
-
-## Implantação
-
-- **CI** (`.github/workflows/ci.yml`): em pull request para a `main`, roda
-  `yarn install --frozen-lockfile` e `yarn verify`.
-- **Publicação** (`.github/workflows/publish.yml`): em push na `main`, roda a mesma verificação e,
-  se verde, constrói o `Dockerfile` e publica `ghcr.io/<owner>/<repo>:<sha>` e `:latest` com o
-  `GITHUB_TOKEN`.
-- **Imagem:** multi-stage `node:22-bookworm-slim`, saída `standalone`, usuário `node`, porta 3000,
-  `HEALTHCHECK` em `/api/health`.
-- **Na inicialização** o contêiner valida o ambiente, aplica as migrações pendentes de `drizzle/`
-  e, se as três `ADMIN_*` estiverem definidas, cria o primeiro admin (idempotente). Rode **uma
-  réplica por vez** durante a atualização, para que só uma instância aplique migrações; com várias
-  réplicas, transforme a migração em passo separado.
-- `DATABASE_URL` e `AUTH_SECRET` são configurados na plataforma de execução, nunca no repositório.
-
-## Limitações (fora de escopo)
-
-Recuperação de senha por e-mail e redefinição pelo admin; reativação, edição e exclusão de
-usuários; troca de perfil; 2FA e SSO; trilha de auditoria persistida; limitação por IP; testes
-ponta a ponta em navegador; conteúdo de negócio no painel; provisionamento da infraestrutura que
-executa a imagem.
+[MIT](LICENSE)
