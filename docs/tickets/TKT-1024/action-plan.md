@@ -542,7 +542,7 @@ atual incorreta."`); grava novo hash, `must_change_password = false`, `session_v
 
 **Pronto quando:** 7 casos verdes; `yarn verify` verde.
 
-### - [ ] 11. Primeiro administrador (`yarn db:seed-admin`)
+### - [x] 11. Primeiro administrador (`yarn db:seed-admin`)
 
 **Objetivo:** criar o primeiro admin de forma idempotente a partir de variáveis de ambiente (RF-13).
 

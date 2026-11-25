@@ -14,7 +14,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "verify": "yarn lint && yarn typecheck && yarn test && yarn build",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:seed-admin": "tsx --conditions=react-server scripts/seed-admin.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.0",
@@ -40,6 +41,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vite": "8.3.8",
     "vitest": "5.1.1"
