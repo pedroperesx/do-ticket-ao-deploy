@@ -179,7 +179,7 @@ Ações do GitHub (majors atuais conferidos com `git ls-remote`): `actions/check
 
 ## Tarefas
 
-### - [ ] 1. Estrutura base Next.js na raiz e `yarn verify`
+### - [x] 1. Estrutura base Next.js na raiz e `yarn verify`
 
 **Objetivo:** criar à mão a aplicação Next.js 16 mínima com lint, typecheck, Vitest e build
 encadeados em `yarn verify`.
