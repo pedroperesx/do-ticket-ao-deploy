@@ -41,6 +41,22 @@ Todos os artefatos de um ticket ficam em `docs/tickets/<TICKET>/`.
 6. **Verificação real.** "Pronto" significa `yarn verify` verde, conferindo na saída a contagem de
    testes, não só o código de saída.
 
+## Stack padrão da organização
+
+Use esta stack em sistemas web novos, salvo motivo registrado em `Decisões`:
+
+- Next.js 16 (App Router) + React 19 + TypeScript estrito
+- Auth.js v5 (`next-auth@5`) com provedor de credenciais e sessão JWT
+- Drizzle ORM + PostgreSQL; senhas com argon2id (`@node-rs/argon2`)
+- Tailwind CSS v4 + componentes no estilo shadcn/ui; formulários validados com Zod
+- Vitest para testes; Yarn 1 como gerenciador
+- Esta máquina **não tem Docker nem PostgreSQL**: desenvolvimento e testes usam PGlite (Postgres
+  embutido), e produção usa PostgreSQL real via `DATABASE_URL`.
+
+## Limites de acesso
+
+Agentes só leem e escrevem **dentro deste repositório**. Não consulte outros diretórios da máquina.
+
 ## O sistema do ticket TKT-1024
 
 Aplicação Next.js com login por e-mail e senha, perfis `admin` e `member`, troca de senha
