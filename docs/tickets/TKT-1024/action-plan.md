@@ -700,7 +700,7 @@ recusa no servidor para `member`.
 
 **Pronto quando:** 10 casos verdes; `yarn verify` verde com `/admin/usuarios` no build.
 
-### - [ ] 16. Inicialização: ambiente, migrações e seed opcional
+### - [x] 16. Inicialização: ambiente, migrações e seed opcional
 
 **Objetivo:** falhar cedo em produção sem configuração e aplicar migrações antes de atender
 requisições (RNF-7, publicação).

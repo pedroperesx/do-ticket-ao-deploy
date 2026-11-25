@@ -11,6 +11,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Cada arquivo sobe um PGlite (WASM) e calcula hashes argon2: metade dos núcleos evita
+    // disputa de CPU que estoura o tempo dos hooks.
+    maxWorkers: '50%',
     testTimeout: 20000,
     hookTimeout: 20000,
     // next-auth importa `next/server` sem extensão (ESM), o que o Node não resolve fora do Vite.
