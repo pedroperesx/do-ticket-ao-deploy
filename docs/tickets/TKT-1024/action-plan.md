@@ -446,7 +446,7 @@ token mínimo.
 
 **Pronto quando:** os 9 casos verdes; `yarn verify` verde (o build compila `/api/auth/[...nextauth]`).
 
-### - [ ] 8. Guardas de autorização no servidor
+### - [x] 8. Guardas de autorização no servidor
 
 **Objetivo:** implementar `requireUser()` e `requireAdmin()` que revalidam no banco a cada
 requisição (RNF-4).
