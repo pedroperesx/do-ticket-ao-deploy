@@ -518,7 +518,7 @@ requisição (RNF-4).
 
 **Pronto quando:** 9 casos verdes; `yarn verify` verde.
 
-### - [ ] 10. Serviço de troca de senha
+### - [x] 10. Serviço de troca de senha
 
 **Objetivo:** implementar RF-12 com revogação de sessões.
 
