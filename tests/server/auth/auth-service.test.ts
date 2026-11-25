@@ -155,4 +155,36 @@ describe('authenticate', () => {
     })
     expect((await attemptsOf(user.email))?.failedCount).toBe(1)
   })
+  it('tentativas simultâneas não verificam mais senhas do que o limite de tentativas', async () => {
+    const user = await insertUser(testDb.db)
+    const hasher: PasswordHasher = {
+      ...argon2Hasher,
+      verifyAgainstDummy: vi.fn(argon2Hasher.verifyAgainstDummy),
+      verifyPassword: vi.fn(argon2Hasher.verifyPassword),
+    }
+    const results = await Promise.all(
+      Array.from({ length: 12 }, () => login(user.email, WRONG, hasher)),
+    )
+    expect(vi.mocked(hasher.verifyPassword).mock.calls.length).toBeLessThanOrEqual(5)
+    expect(results.filter((r) => !r.ok && r.reason === 'locked')).toHaveLength(7)
+    expect(await login(user.email, TEST_PASSWORD)).toEqual({ ok: false, reason: 'locked' })
+  })
+
+  it('tentativas simultâneas além do limite não prolongam o bloqueio', async () => {
+    const user = await insertUser(testDb.db)
+    await Promise.all(Array.from({ length: 8 }, () => login(user.email, WRONG)))
+    const row = await attemptsOf(user.email)
+    expect(row?.lockedUntil?.getTime()).toBe(clock.now().getTime() + 15 * MINUTE)
+    expect(row?.failedCount).toBe(5)
+  })
+
+  it('tentativas esgotadas sem bloqueio gravado expiram após 15 min', async () => {
+    const user = await insertUser(testDb.db)
+    await testDb.db
+      .insert(loginAttempts)
+      .values({ email: user.email, failedCount: 5, lastFailedAt: clock.now() })
+    expect(await login(user.email, TEST_PASSWORD)).toEqual({ ok: false, reason: 'locked' })
+    clock.advance(15 * MINUTE)
+    expect((await login(user.email, TEST_PASSWORD)).ok).toBe(true)
+  })
 })

@@ -1,4 +1,4 @@
-import { and, eq, lte, sql } from 'drizzle-orm'
+import { and, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { normalizeEmail } from '@/lib/validation'
 import type { Clock } from '../clock'
 import { loginAttempts, users, type UserRole } from '../db/schema'
@@ -35,21 +35,52 @@ export async function authenticate(
   const now = clock.now()
 
   const [attempt] = await db
-    .select({ lockedUntil: loginAttempts.lockedUntil })
+    .select({
+      lockedUntil: loginAttempts.lockedUntil,
+      failedCount: loginAttempts.failedCount,
+      lastFailedAt: loginAttempts.lastFailedAt,
+    })
     .from(loginAttempts)
     .where(eq(loginAttempts.email, email))
     .limit(1)
 
-  if (attempt?.lockedUntil) {
-    if (attempt.lockedUntil.getTime() > now.getTime()) {
-      return { ok: false, reason: 'locked' }
-    }
+  if (attempt?.lockedUntil && attempt.lockedUntil.getTime() > now.getTime()) {
+    return { ok: false, reason: 'locked' }
+  }
+
+  const windowStart = new Date(now.getTime() - LOCKOUT_DURATION_MS)
+  const lockExpired = Boolean(attempt?.lockedUntil)
+  // Tentativas esgotadas sem bloqueio gravado (requisição interrompida antes de gravá-lo)
+  // também expiram após LOCKOUT_DURATION_MS, para o e-mail não ficar preso para sempre.
+  const staleExhausted =
+    attempt !== undefined &&
+    !attempt.lockedUntil &&
+    attempt.failedCount >= MAX_FAILED_ATTEMPTS &&
+    (attempt.lastFailedAt?.getTime() ?? 0) <= windowStart.getTime()
+  if (lockExpired || staleExhausted) {
     // Bloqueio expirado: o contador recomeça do zero.
     await db
       .update(loginAttempts)
       .set({ failedCount: 0, lockedUntil: null })
-      .where(and(eq(loginAttempts.email, email), lte(loginAttempts.lockedUntil, now)))
+      .where(
+        and(
+          eq(loginAttempts.email, email),
+          or(
+            lte(loginAttempts.lockedUntil, now),
+            and(
+              isNull(loginAttempts.lockedUntil),
+              gte(loginAttempts.failedCount, MAX_FAILED_ATTEMPTS),
+              or(isNull(loginAttempts.lastFailedAt), lte(loginAttempts.lastFailedAt, windowStart)),
+            ),
+          ),
+        ),
+      )
   }
+
+  // A tentativa é reservada antes de verificar a senha, num único comando atômico: requisições
+  // simultâneas não conseguem testar mais de MAX_FAILED_ATTEMPTS senhas por janela de bloqueio.
+  const slot = await reserveAttempt(db, email, now)
+  if (slot === null) return { ok: false, reason: 'locked' }
 
   const [user] = await db
     .select({
@@ -70,7 +101,7 @@ export async function authenticate(
     : await hasher.verifyAgainstDummy(input.password)
 
   if (!user || !passwordMatches || !user.active) {
-    await registerFailure(db, email, now)
+    if (slot >= MAX_FAILED_ATTEMPTS) await lock(db, email, now)
     return { ok: false, reason: 'invalid_credentials' }
   }
 
@@ -89,20 +120,30 @@ export async function authenticate(
   }
 }
 
-async function registerFailure(db: Db, email: string, now: Date): Promise<void> {
+/**
+ * Conta a tentativa (ela só é apagada se o login der certo) e devolve o seu número na janela,
+ * ou `null` se o e-mail está bloqueado ou se as tentativas da janela já foram usadas.
+ */
+async function reserveAttempt(db: Db, email: string, now: Date): Promise<number | null> {
   const [row] = await db
     .insert(loginAttempts)
     .values({ email, failedCount: 1, lastFailedAt: now })
     .onConflictDoUpdate({
       target: loginAttempts.email,
       set: { failedCount: sql`${loginAttempts.failedCount} + 1`, lastFailedAt: now },
+      setWhere: and(
+        isNull(loginAttempts.lockedUntil),
+        lt(loginAttempts.failedCount, MAX_FAILED_ATTEMPTS),
+      ),
     })
     .returning({ failedCount: loginAttempts.failedCount })
+  return row ? row.failedCount : null
+}
 
-  if (row && row.failedCount >= MAX_FAILED_ATTEMPTS) {
-    await db
-      .update(loginAttempts)
-      .set({ lockedUntil: new Date(now.getTime() + LOCKOUT_DURATION_MS) })
-      .where(eq(loginAttempts.email, email))
-  }
+/** Grava o bloqueio uma única vez: tentativas posteriores não o prolongam (RF-3). */
+async function lock(db: Db, email: string, now: Date): Promise<void> {
+  await db
+    .update(loginAttempts)
+    .set({ lockedUntil: new Date(now.getTime() + LOCKOUT_DURATION_MS) })
+    .where(and(eq(loginAttempts.email, email), isNull(loginAttempts.lockedUntil)))
 }
