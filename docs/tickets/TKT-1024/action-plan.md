@@ -216,7 +216,7 @@ encadeados em `yarn verify`.
 **Pronto quando:** `source ~/.nvm/nvm.sh && yarn verify` termina com código 0, mostra
 `1 passed` no Vitest e `Compiled successfully` / rota `/` no `next build`.
 
-### - [ ] 2. Configuração de segurança, ambiente e relógio
+### - [x] 2. Configuração de segurança, ambiente e relógio
 
 **Objetivo:** centralizar as constantes de segurança e validar as variáveis de ambiente com falha
 explícita em produção.
