@@ -292,7 +292,7 @@ e `yarn add --dev --exact drizzle-kit@0.31.11`.
 **Pronto quando:** `drizzle/` contém uma migração `0000_*.sql`; `yarn test tests/server/db` verde
 com 5 casos; `yarn verify` verde.
 
-### - [ ] 4. Política de senha e schemas Zod
+### - [x] 4. Política de senha e schemas Zod
 
 **Objetivo:** concentrar validação de entrada (RNF-2, RNF-5) em schemas reutilizados por
 formulários, serviços e seed.
