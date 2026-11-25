@@ -664,7 +664,7 @@ troca estiver pendente.
 
 **Pronto quando:** 6 casos novos verdes; `yarn verify` verde com `/painel` e `/trocar-senha` no build.
 
-### - [ ] 15. Administração de usuários
+### - [x] 15. Administração de usuários
 
 **Objetivo:** entregar `/admin/usuarios` (lista, cadastro e desativação com confirmação) com
 recusa no servidor para `member`.
