@@ -248,7 +248,7 @@ explícita em produção.
 
 **Pronto quando:** `yarn test tests/server` verde com os 6 casos; `yarn verify` verde.
 
-### - [ ] 3. Esquema do banco, migração e conexão (PostgreSQL/PGlite)
+### - [x] 3. Esquema do banco, migração e conexão (PostgreSQL/PGlite)
 
 **Objetivo:** criar as tabelas `users` e `login_attempts` por migração versionada e um módulo único
 de conexão que escolhe o driver pelo ambiente.
