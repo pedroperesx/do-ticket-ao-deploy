@@ -485,7 +485,7 @@ requisição (RNF-4).
 
 **Pronto quando:** 11 casos verdes; `yarn verify` verde.
 
-### - [ ] 9. Serviço de usuários: cadastrar, listar, desativar
+### - [x] 9. Serviço de usuários: cadastrar, listar, desativar
 
 **Objetivo:** implementar as regras de RF-8, RF-9 e RF-10 sem dependência de Next.
 
