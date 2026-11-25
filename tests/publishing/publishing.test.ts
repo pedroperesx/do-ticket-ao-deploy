@@ -30,6 +30,14 @@ describe('publicação', () => {
     expect(publish).toContain('packages: write')
   })
 
+  it('publish.yml dá packages: write só ao job image, não ao verify (que executa dependências de terceiros)', () => {
+    const [header = '', jobs = ''] = publish.split(/^jobs:$/m)
+    const [verifyJob = '', imageJob = ''] = jobs.split(/^  image:$/m)
+    expect(header).not.toContain('packages: write')
+    expect(verifyJob).not.toContain('packages: write')
+    expect(imageJob).toMatch(/permissions:\s*\n\s+contents: read\s*\n\s+packages: write/)
+  })
+
   it('nenhum workflow tem workflow_dispatch nem segredo além de GITHUB_TOKEN', () => {
     for (const workflow of [ci, publish]) {
       expect(workflow).not.toContain('workflow_dispatch')
