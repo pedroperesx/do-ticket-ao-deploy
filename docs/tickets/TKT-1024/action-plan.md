@@ -570,7 +570,7 @@ ADMIN_PASSWORD='senha-provisoria-123' PGLITE_DATA_DIR=.data/seed-check yarn db:s
 duas vezes (1ª "Administrador criado", 2ª "nada foi alterado"); depois `rm -rf .data/seed-check`
 (`.data/` é ignorado pelo Git); `yarn verify` verde.
 
-### - [ ] 12. Proxy otimista, cabeçalhos de segurança e `/api/health`
+### - [x] 12. Proxy otimista, cabeçalhos de segurança e `/api/health`
 
 **Objetivo:** redirecionamentos otimistas sem banco, cabeçalhos do RNF-6 e verificação de vida
 do RNF-9.
