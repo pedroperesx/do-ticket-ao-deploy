@@ -354,7 +354,7 @@ pelo executor com os mesmos parâmetros a partir de uma string aleatória descar
 
 **Pronto quando:** `yarn test tests/server/auth/password.test.ts` verde com 6 casos; `yarn verify` verde.
 
-### - [ ] 6. Serviço de autenticação com bloqueio por tentativas
+### - [x] 6. Serviço de autenticação com bloqueio por tentativas
 
 **Objetivo:** implementar `authenticate()` puro e testável com as regras de RF-1, RF-2 e RF-3.
 
