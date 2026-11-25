@@ -726,7 +726,7 @@ requisições (RNF-7, publicação).
 **Pronto quando:** 5 casos verdes; `yarn verify` verde (o build não exige `DATABASE_URL` nem
 `AUTH_SECRET`).
 
-### - [ ] 17. Publicação: Dockerfile e workflows do GitHub Actions
+### - [x] 17. Publicação: Dockerfile e workflows do GitHub Actions
 
 **Objetivo:** CI em pull request e publicação da imagem no GHCR ao entrar na `main` (RF-14).
 
