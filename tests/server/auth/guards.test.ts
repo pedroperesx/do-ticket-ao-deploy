@@ -70,4 +70,12 @@ describe('guardas de autorização', () => {
     expect(JSON.stringify(current)).not.toContain('$argon2id$')
     expect(current).not.toHaveProperty('passwordHash')
   })
+
+  it('usuário com troca pendente é redirecionado para /trocar-senha ao abrir /painel e /admin/usuarios', async () => {
+    const admin = await insertUser(testDb.db, { role: 'admin', mustChangePassword: true })
+    signInAs(admin)
+    // /painel chama requireUser() e /admin/usuarios chama requireAdmin().
+    expect(((await captureError(() => requireUser())) as RedirectError).url).toBe('/trocar-senha')
+    expect(((await captureError(() => requireAdmin())) as RedirectError).url).toBe('/trocar-senha')
+  })
 })

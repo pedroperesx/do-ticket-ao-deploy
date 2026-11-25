@@ -631,7 +631,7 @@ com rótulos "E-mail" e "Senha", botão "Entrar", `autoComplete` adequado.
 
 **Pronto quando:** 4 casos verdes; `yarn verify` verde com `/login` no build.
 
-### - [ ] 14. Painel, "Sair" e troca de senha
+### - [x] 14. Painel, "Sair" e troca de senha
 
 **Objetivo:** entregar `/painel`, o logout e `/trocar-senha` com bloqueio de navegação enquanto a
 troca estiver pendente.
