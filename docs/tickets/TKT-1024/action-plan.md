@@ -400,7 +400,7 @@ minutos."`, classes `InvalidCredentialsError` (`code = 'invalid_credentials'`) e
 
 **Pronto quando:** `yarn test tests/server/auth/auth-service.test.ts` verde com 12 casos; `yarn verify` verde.
 
-### - [ ] 7. Auth.js v5: política de sessão, configuração e provedor de credenciais
+### - [x] 7. Auth.js v5: política de sessão, configuração e provedor de credenciais
 
 **Objetivo:** ligar o serviço ao Auth.js com sessão JWT, expiração por inatividade e absoluta, e
 token mínimo.

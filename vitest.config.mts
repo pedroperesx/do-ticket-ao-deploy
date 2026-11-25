@@ -13,5 +13,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     testTimeout: 20000,
     hookTimeout: 20000,
+    // next-auth importa `next/server` sem extensão (ESM), o que o Node não resolve fora do Vite.
+    server: { deps: { inline: ['next-auth'] } },
   },
 })
