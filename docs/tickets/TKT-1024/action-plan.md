@@ -330,7 +330,7 @@ formulários, serviços e seed.
 
 **Pronto quando:** `yarn test tests/lib` verde com 9 casos; `yarn verify` verde.
 
-### - [ ] 5. Hash de senha argon2id
+### - [x] 5. Hash de senha argon2id
 
 **Objetivo:** gerar e verificar hashes argon2id com os parâmetros do RNF-1 e oferecer verificação
 contra hash fictício para equalizar tempo.
